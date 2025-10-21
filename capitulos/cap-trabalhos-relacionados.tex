@@ -1,0 +1,296 @@
+% ATENÇÃO - veja com o seu orientador se você vai ter este capítulo e se este vai ter nome!
+\chapter{Fundamentação Teórica}
+
+Este capítulo apresenta os principais conceitos, tecnologias e padrões de projeto utilizados durante o desenvolvimento das atividades relatadas. O objetivo é fornecer ao leitor uma visão geral sobre os fundamentos técnicos que embasaram as decisões e implementações descritas nos capítulos seguintes.
+
+\section{Microsserviços}
+A arquitetura de microsserviços é um estilo de desenvolvimento de software em que o sistema é dividido em serviços menores, independentes e autônomos, que se comunicam entre si por meio de interfaces bem definidas, geralmente APIs REST. Essa abordagem traz benefícios como escalabilidade, facilidade de manutenção e implantação contínua.
+
+\section{Spring Boot e Ecossistema Spring}
+O \textit{Spring Boot} é um framework voltado ao desenvolvimento rápido de aplicações Java, fornecendo configuração automática e suporte a componentes do ecossistema Spring, como \textit{Spring Data}, \textit{Spring Security} e \textit{Spring Cloud}. Ele facilita a criação de aplicações \textit{standalone}, com servidores embutidos e configuração mínima.
+
+\section{APIs RESTful}
+As APIs RESTful seguem o estilo arquitetural REST (\textit{Representational State Transfer}), utilizando métodos HTTP (GET, POST, PUT, DELETE) para manipular recursos. Esse padrão garante interoperabilidade entre sistemas e simplicidade na integração entre serviços e clientes.
+
+\section{JWT e Segurança de APIs}
+O \textit{JSON Web Token} (\gls{jwt}) é um padrão aberto para autenticação baseada em tokens, amplamente utilizado em sistemas distribuídos. Ele permite que o servidor autentique usuários sem a necessidade de manter estado de sessão, garantindo escalabilidade e segurança.
+
+\section{Mensageria e Comunicação Assíncrona}
+Serviços como o \textit{Amazon Simple Queue Service} (\gls{sqs}) e o \textit{Amazon Simple Notification Service} (\gls{sns}) permitem comunicação assíncrona entre microsserviços, melhorando o desacoplamento e a resiliência de sistemas distribuídos.
+
+\section{Padrões de Projeto}
+Entre os padrões utilizados neste trabalho destacam-se o \textit{Adapter}, que facilita a integração com APIs externas, e o \textit{DTO} (\textit{Data Transfer Object}), usado para transferir dados entre camadas sem expor diretamente as entidades do domínio.
+
+\chapter{Atividades Desenvolvidas}
+
+As atividades desenvolvidas durante o período de atuação na Avenue Code estiveram diretamente relacionadas à evolução e manutenção de um ecossistema de microsserviços \textit{backend} que davam suporte a aplicações móveis corporativas voltadas à experiência do proprietário de veículos. Essas aplicações permitiam aos usuários acessar informações do veículo em tempo real, agendar serviços em concessionárias, acompanhar manutenções programadas, receber notificações sobre revisões e ofertas, além de realizar interações com o ecossistema da marca automotiva. A participação no projeto envolveu tanto a implementação de novas funcionalidades quanto a refatoração de componentes existentes, sempre com foco em escalabilidade, desempenho, segurança e aderência às boas práticas de engenharia de software.
+
+\section{Migração de projetos}
+Entre as primeiras e mais impactantes atividades, destaca-se a participação no processo de migração de microsserviços da versão 8 para a versão 21 da linguagem Java. Essa migração foi realizada de forma gradual e estruturada, utilizando um projeto pai (\textit{parent}) no \gls{pom} do \textit{Maven} (Maven é uma ferramenta de automação e gerenciamento de dependências para projetos Java baseada no conceito de \textit{Project Object Model}) para controle centralizado das versões e dependências. O fluxo envolvia a atualização inicial para Java 17, resolução de conflitos de dependência e ajustes de compilação, seguida da migração definitiva para Java 21. Foram necessárias modificações em diversos trechos de código, especialmente em relação à substituição do \textit{namespace} \textit{javax} por \textit{jakarta}, devido às mudanças introduzidas com a transição para \textit{Jakarta EE}. Serviços que utilizavam \textit{Spring Security} e bibliotecas de integração com mensageria (como \gls{sqs}) exigiram reescrita de trechos específicos, adaptação de filtros de segurança e reconfiguração de \textit{beans} sensíveis a mudanças nas bibliotecas.
+
+Outra responsabilidade assumida foi a correção de falhas identificadas em ambientes de homologação e produção, o que exigiu a análise detalhada de \textit{logs}, rastreamento de chamadas entre serviços e compreensão da arquitetura distribuída do sistema. Essa etapa foi fundamental para a familiarização com o projeto, além de contribuir para o aumento da estabilidade da aplicação e redução do tempo médio de resolução de incidentes (\gls{mttr}). As correções realizadas variaram desde problemas de mapeamento de dados e validações até ajustes em configurações de infraestrutura que impactavam a disponibilidade dos serviços.
+
+\section{Implementação do Backend for Frontend}
+
+Durante o projeto, também foi desenvolvida uma camada de \gls{bff} com o objetivo de desacoplar a lógica específica da interface do usuário das APIs internas de domínio. Essa abordagem foi adotada para atender melhor às necessidades de diferentes canais consumidores, como os aplicativos móveis Android e iOS que possuíam particularidades na forma de consumir dados e nas interações com os serviços internos.
+
+O BFF foi implementado como um microsserviço independente utilizando \textit{Spring Boot}, seguindo os mesmos padrões de segurança, testes e versionamento dos demais serviços. Sua principal responsabilidade era orquestrar chamadas a diversos microsserviços internos e aplicar lógica de transformação e agregação de dados, entregando ao \textit{frontend} apenas as informações estritamente necessárias, com um formato adequado à renderização.
+
+\section{Segurança e Autenticação}
+No contexto de segurança, uma das responsabilidades mais recorrentes foi a implementação e manutenção de autenticação baseada em tokens \gls{jwt} utilizando o \textit{framework Spring Security}. O padrão seguido envolvia a criação de um \textit{JWTFilter}, que interceptava requisições \gls{http} antes da execução do controlador. Esse filtro extraía o token do cabeçalho \textit{Authorization}, validava sua assinatura e decodificava as informações de \textit{payload} (como ID do usuário, permissões e escopos). Uma vez validado, o filtro injetava um objeto de autenticação no \textit{SecurityContext}, garantindo que as demais camadas da aplicação reconhecessem a identidade do usuário autenticado. Essa abordagem exigia atenção especial à cadeia de filtros do \textit{Spring Security}, especialmente ao posicionamento do filtro \gls{jwt} em relação aos filtros padrão de autenticação \cite{springsecuritydocs}. A Figura~\ref{fig:jwt-filter} ilustra de forma simplificada a posição estratégica do filtro de autenticação \gls{jwt} na cadeia de filtros \gls{http} gerenciada pelo \textit{FilterChainProxy}. Além disso, foi necessário implementar tratadores globais para cenários de token expirado, assinatura inválida ou ausência de credenciais, retornando códigos \gls{http} apropriados (como 401 ou 403) e mensagens padronizadas para o \textit{frontend}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[scale=0.6]{figuras/im2.png}
+\caption{Posicionamento do filtro de autenticação JWT na cadeia de filtros do \textit{Spring Security}}
+\label{fig:jwt-filter}
+\fonte{Adaptado de CodeJava.net (acesso em 2025)}
+\end{figure}
+
+\begin{citacao}
+"Tokens JWT oferecem uma forma segura e \textit{stateless} de autenticação, porém exigem cuidados com validade, assinatura e exposição em clientes, conforme recomenda a OWASP Foundation em suas diretrizes sobre autenticação segura."\cite{owasp2023auth}
+\end{citacao}
+
+\section{Integração com APIs de Parceiros Utilizando o Padrão Adapter}
+Adicionalmente, os microsserviços exigiam comunicação frequente com \textit{APIs} de parceiros externos, como ConnectCar, Braspag, Zapay, entre outros. Para isolar essas integrações e manter baixo acoplamento entre a lógica de domínio e os detalhes específicos de cada fornecedor, foi adotado o padrão de projeto \textit{Adapter}, combinando interfaces internas da aplicação com clientes externos implementados via \textit{OpenFeign}. A arquitetura era baseada em contratos internos (\textit{ports}), que representavam o comportamento esperado da \textit{API} parceira (por exemplo, realizar consulta de débitos, gerar boleto ou autorizar transação), e suas implementações (\textit{adapters}) utilizavam o \textit{OpenFeign} para fazer chamadas \gls{rest} externas. Essa abordagem proporcionava flexibilidade para trocar o fornecedor ou simular comportamentos em ambientes de testes, além de facilitar a separação entre lógica de negócio e detalhes de transporte. No \autoref{code:feign-adapter} e \autoref{code:zapay-service}  pode ser visualizado um exemplo representativo da implementação desse padrão utilizando \textit{Feign}.
+
+\begin{sourcecode}[H]
+\caption{\label{code:feign-adapter}Exemplo de implementação do padrão Adapter com OpenFeign}
+\begin{lstlisting}[frame=single, language=Java]
+@FeignClient(name = "zapayClient", url = "${zapay.api.url}")
+public interface ZapayClient {
+
+@GetMapping("/debitos/{placa}")
+DebitoResponse consultarDebitos(@PathVariable String placa);
+
+}
+\end{lstlisting}
+\fonte{Código simplificado baseado em integração real com API de parceiro}
+\end{sourcecode}
+
+\begin{sourcecode}[H]
+\caption{\label{code:zapay-service}Classe de serviço utilizando o cliente Feign para consumir a API da Zapay}
+\begin{lstlisting}[frame=single, language=Java]
+@Service
+public class ZapayService {
+
+private final ZapayClient zapayClient;
+
+public ZapayService(ZapayClient zapayClient) {
+this.zapayClient = zapayClient;
+}
+
+public DebitoResponse obterDebitosPorPlaca(String placa) {
+return zapayClient.consultarDebitos(placa);
+}
+
+}
+\end{lstlisting}
+\fonte{Exemplo simplificado baseado em prática de código real com adaptação do padrão Adapter \cite{springfeigndocs}}
+\end{sourcecode}
+
+\begin{citacao}
+"O padrão Adapter converte a interface de uma classe em outra interface esperada pelos clientes. Adapter permite que classes trabalhem em conjunto que, de outra forma, não poderiam por causa de interfaces incompatíveis." \cite[p.139]{gamma1995design}
+\end{citacao}
+
+Essas integrações exigiam atenção especial à resiliência das chamadas. Foram utilizados mecanismos de \textit{timeout}, \textit{retry} e \textit{fallback}, configuráveis diretamente nas interfaces \textit{Feign} com anotações específicas ou através de interceptadores personalizados. Também foram criadas implementações de \textit{fallback factory}, que permitiam a aplicação capturar o erro original da chamada remota e decidir como reagir, como retornar dados \textit{mockados}, lançar exceções específicas ou sinalizar falha ao serviço chamador de forma transparente.
+
+
+\section{Desenvolvimento de Funcionalidades Internas}
+
+Além das integrações externas, também foram desenvolvidas funcionalidades internas com foco na construção de APIs \textit{RESTful}, utilizando o módulo \textit{Spring Web}. As rotas eram definidas por meio de controladores anotados com \textit{@RestController}, e os \textit{endpoints} seguiam boas práticas de padronização, como uso de verbos  \gls{http} apropriados (GET, POST, PUT, DELETE), versionamento por URI e retorno de códigos \gls{http}  coerentes com o resultado da operação. Para rotas que exigiam autenticação, foram aplicadas anotações de segurança específicas, como \textit{@PreAuthorize}, em conjunto com os filtros de autenticação via \gls{jwt}.
+
+A modelagem de entidades foi feita com \textit{JPA}, utilizando anotações como \textit{@Entity}, \textit{@Table}, \textit{@Column}, \textit{@ManyToOne} e \textit{@OneToMany} para definir os relacionamentos e \textit{constraints}. Foram seguidas boas práticas de normalização e nomenclatura, com uso de classes \gls{dto} para desacoplar as entidades persistidas das representações expostas pelas APIs. O padrão \gls{dto} também foi essencial para garantir que dados sensíveis não fossem indevidamente expostos ao cliente.
+Para reduzir o código repetitivo de métodos \textit{getters}, \textit{setters}, \textit{equals}, \textit{hashCode} e construtores, empregou-se o projeto \textit{Lombok}, que gera automaticamente esse código por meio de anotações.
+Os Quadros ~\ref{code:jpa-relacao-usuario-veiculo}, ~\ref{code:jpa-relacao-veiculo-servico}  e ~\ref{code:jpa-relacao-servico}  apresenta um exemplo simplificado de entidade mapeada com \textit{JPA} e uso de anotações do \textit{Lombok}.
+
+\begin{sourcecode}[H]
+\caption{\label{code:jpa-relacao-usuario-veiculo}Relacionamento @OneToMany e @ManyToOne entre \textit{Usuario} e \textit{Veiculo}}
+\begin{lstlisting}[frame=single, language=Java]
+import jakarta.persistence.*;
+import lombok.*;
+import java.util.List;
+
+@Entity
+@Table(name = "tb_usuario")
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class Usuario {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(nullable = false, length = 80)
+    private String nome;
+
+    @Column(nullable = false, unique = true, length = 100)
+    private String email;
+
+    @OneToMany(mappedBy = "usuario", cascade = CascadeType.ALL,
+    orphanRemoval = true)
+    private List<Veiculo> veiculos;
+}
+\end{lstlisting}
+\fonte{Código autoral do trabalho, relacionamento @OneToMany entre \textit{Usuario} e \textit{Veiculo}}
+\end{sourcecode}
+
+
+\begin{sourcecode}[H]
+\caption{\label{code:jpa-relacao-veiculo-servico}Relacionamento @ManyToOne e @ManyToMany em \textit{Veiculo}}
+\begin{lstlisting}[frame=single, language=Java]
+import jakarta.persistence.*;
+import lombok.*;
+import java.util.Set;
+
+@Entity
+@Table(name = "tb_veiculo")
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class Veiculo {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(nullable = false, unique = true, length = 7)
+    private String placa;
+
+    @Column(nullable = false, length = 60)
+    private String modelo;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "usuario_id", nullable = false)
+    private Usuario usuario;
+
+    @ManyToMany
+    @JoinTable(
+        name = "tb_veiculo_servico",
+        joinColumns = @JoinColumn(name = "veiculo_id"),
+        inverseJoinColumns = @JoinColumn(name = "servico_id")
+    )
+    private Set<Servico> servicos;
+}
+\end{lstlisting}
+\fonte{Código autoral do trabalho, relacionamento @ManyToOne e @ManyToMany em \textit{Veiculo}}
+\end{sourcecode}
+
+\begin{sourcecode}[H]
+\caption{\label{code:jpa-relacao-servico}Relacionamento @ManyToMany e @ManyToOne em \textit{Servico}}
+\begin{lstlisting}[frame=single, language=Java]
+import jakarta.persistence.*;
+import lombok.*;
+import java.time.LocalDateTime;
+import java.util.Set;
+
+@Entity
+@Table(name = "tb_servico")
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class Servico {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(nullable = false, length = 80)
+    private String descricao;
+
+    @Column(nullable = false)
+    private LocalDateTime dataAgendada;
+
+    @ManyToMany(mappedBy = "servicos")
+    private Set<Veiculo> veiculos;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "oficina_id", nullable = false)
+    private Oficina oficina;
+}
+\end{lstlisting}
+\fonte{Código autoral do trabalho, relacionamento @ManyToMany entre \textit{Servico} e \textit{Veiculo} e @ManyToOne com \textit{Oficina}}
+\end{sourcecode}
+
+
+
+
+Os repositórios de persistência foram implementados com \textit{Spring Data JPA}, permitindo a criação de métodos de consulta baseados em convenções de nomenclatura, como \textit{findByStatusAndCreatedAtBetween}, bem como a definição de consultas personalizadas com \gls{jpql} e SQL nativo por meio da anotação \textit{@Query}. Casos mais complexos, como filtros dinâmicos ou joins entre múltiplas tabelas, foram resolvidos com a construção de \textit{Specifications} ou uso direto do \textit{EntityManager}.
+
+A testabilidade das funcionalidades foi garantida por meio de uma estrutura robusta de testes automatizados. Os testes unitários foram escritos com \textit{JUnit 5} e \textit{Mockito}, simulando comportamentos de dependências como repositórios, serviços externos e filtros de segurança. Para os testes de integração, foram utilizadas bases de dados em memória (\textit{H2}) e \textit{test containers}, além de simulações  \gls{http} com bibliotecas como \textit{MockMvc}, que permitiam testar os \textit{endpoints} de forma próxima ao comportamento real em produção.
+
+Essa combinação de modularidade, boas práticas de design, cobertura de testes e atenção à separação de responsabilidades permitiu o desenvolvimento de funcionalidades internas estáveis, seguras e de fácil manutenção.
+
+
+\section{Comunicação Assíncrona}
+
+
+Durante o desenvolvimento do projeto, identificou-se que algumas rotinas da aplicação envolviam operações com alto tempo de processamento ou dependência de sistemas externos, como notificações, sincronização de dados com sistemas legados e atualizações em lote. Executar essas operações de forma síncrona — ou seja, aguardando a resposta imediata de outros serviços — causava lentidão, travamentos e baixa escalabilidade, especialmente sob alto volume de requisições simultâneas.
+
+Para mitigar esses problemas e aumentar a tolerância a falhas, foi adotado um modelo de \textit{comunicação assíncrona} baseado em eventos, utilizando o serviço \gls{sqs} da \gls{aws}. Nesse modelo, as mensagens são enviadas para filas intermediárias, permitindo que os produtores e consumidores de eventos funcionem de forma desacoplada. A Figura~\ref{fig:sqs-fluxo} apresenta uma visão geral desse fluxo de comunicação entre microsserviços, destacando o papel central das filas \gls{sqs}, a atuação de consumidores em contêineres \gls{ecs} e o uso de \gls{dlq} para tratamento de falhas reincidentes.
+
+\begin{figure}[H]
+\centering
+\includegraphics[scale=0.5]{figuras/im3.png}
+\caption{Fluxo de comunicação assíncrona com \gls{sqs}, \textit{fallback} com \gls{sns} e execução via \textit{Lambda} ou \gls{ecs}}
+\label{fig:sqs-fluxo}
+\fonte{Adaptado de arquitetura AWS \cite{awsdocs2025}}
+\end{figure}
+
+A criação de filas envolvia a definição explícita de atributos como o tempo de retenção de mensagens, tamanho máximo, número de tentativas de entrega (\textit{maxReceiveCount}) e \textit{visibility timeout}. Essas configurações eram ajustadas conforme a criticidade da operação e o volume de mensagens esperado por serviço. Em casos em que a entrega falhava repetidamente, as mensagens eram redirecionadas automaticamente para uma \gls{dlq}, permitindo o isolamento de erros e posterior análise com maior rastreabilidade.
+
+Os produtores de mensagens utilizavam bibliotecas como \textit{AmazonSQSAsyncClient} para enviar eventos no formato JSON serializado, com metadados relevantes no cabeçalho, como tipo do evento, identificação do recurso afetado e \textit{timestamp}. Já os consumidores eram implementados como serviços autônomos com escuta ativa (\textit{polling}) na fila, processando mensagens de forma paralela em múltiplas instâncias do \gls{ecs}. Em cenários específicos, também foram utilizadas funções \textit{Lambda} para processar eventos de menor volume e complexidade, com custo otimizado.
+
+Para garantir consistência, foram aplicadas estratégias de \textit{idempotência} nos consumidores, com uso de chaves de deduplicação ou verificação de estado anterior no banco de dados, evitando efeitos colaterais em caso de reprocessamento da mesma mensagem. As mensagens inválidas — por falhas de deserialização, inconsistência de \textit{schema} ou violação de regra de negócio — eram capturadas e encaminhadas à \gls{dlq} correspondente, com registro detalhado em \textit{logs} centralizados e alertas no \textit{Grafana}.
+
+Por fim, para aumentar a resiliência, as filas estavam integradas a mecanismos de \textit{fallback} por meio do \gls{sns}, que redirecionava eventos não processados para canais alternativos, como notificações por e-mail ou monitoramento manual. Essa estratégia foi essencial em operações críticas, nas quais a perda silenciosa de mensagens não era aceitável.
+
+
+\begin{citacao}
+"Filas de mensagens são cruciais para sistemas desacoplados e resilientes, pois isolam produtores de consumidores e permitem recuperação elegante de falhas." \cite{fowler-messaging}
+\end{citacao}
+
+\begin{figure}[H]
+\centering
+\includegraphics[scale=0.5]{figuras/im3.png}
+\caption{Fluxo de comunicação assíncrona com \gls{sqs}, \textit{fallback} com \gls{sns} e execução via \textit{Lambda} ou \gls{ecs}}
+\label{fig:sqs-fluxo}
+\fonte{Adaptado de arquitetura AWS \cite{awsdocs2025}}
+\end{figure}
+
+\section{Contribuições em Infraestrutura e CI/CD}
+Na parte de infraestrutura, houve participação na definição de parâmetros de execução no \gls{ecs}, como quantidade de memória alocada, limites de CPU e variáveis de ambiente. Também foram feitos ajustes em definições de \textit{task definitions}, análise de métricas no \textit{Amazon CloudWatch} e contribuições em arquivos de \textit{pipeline} do \gls{ci-cd}. As bibliotecas e artefatos internos eram versionados e distribuídos por meio do repositório \textit{Artifactory}, o que permitia controle de versões, isolamento de dependências internas e gestão centralizada dos \textit{builds}. Essas contribuições variavam desde ajustes em fases de \textit{build} até o \textit{deploy} automatizado, com validação de testes e envio de imagens \textit{Docker} para o repositório \textit{ECR}.
+
+A observabilidade dos microsserviços era outro aspecto fundamental para o bom funcionamento da plataforma. Em um ambiente distribuído com dezenas de serviços interconectados, rastrear a origem de erros ou gargalos de desempenho pode ser uma tarefa complexa. Para mitigar esse desafio, foi adotado o uso do \textit{Grafana} como ferramenta de visualização e monitoramento em tempo real. A integração com o \textit{Grafana} permitiu acompanhar métricas customizadas, tempo de resposta de \textit{endpoints}, uso de recursos e status de filas, entre outros indicadores importantes. A Figura~\ref{fig:grafana-dashboard} apresenta um exemplo de \textit{dashboard} utilizado para análise de \textit{logs} e eventos de entrada, permitindo uma visão clara e rápida do estado do sistema. Essa abordagem aumentou significativamente a capacidade do time de detectar problemas proativamente e reduziu o tempo médio de resolução de incidentes.
+
+\begin{figure}[H]
+\centering
+\includegraphics[scale=0.3]{figuras/im4.png}
+\caption{\textit{Dashboard} do \textit{Grafana} com monitoramento de eventos de \textit{log} e desempenho dos microsserviços \cite{grafanadocs}}
+\label{fig:grafana-dashboard}
+\fonte{Imagem capturada em ambiente de homologação (dados anonimizados)}
+\end{figure}
+
+\section{Documentação Técnica e Disseminação de Conhecimento}
+
+Por fim, as atividades também englobaram documentação técnica das soluções implementadas, com papel essencial para a manutenção do conhecimento organizacional, rastreabilidade de decisões técnicas e suporte ao ciclo de vida dos sistemas desenvolvidos. A ferramenta adotada para centralizar essa documentação foi o \textit{Confluence}, uma plataforma amplamente utilizada para gerenciamento de conhecimento em ambientes ágeis e colaborativos. 
+
+No \textit{Confluence}, foram criadas e mantidas páginas específicas para cada microsserviço, contendo detalhes técnicos como objetivos da funcionalidade, diagramas de arquitetura, estruturas de banco de dados, dependências externas, contratos de APIs, fluxos de autenticação, estratégias de \textit{fallback} e monitoramento. Também foram adicionadas instruções claras de execução local, políticas de versionamento, processos de \textit{deploy} e exemplos de uso de \textit{endpoints}, facilitando a rápida compreensão por parte de novos desenvolvedores e reduzindo o tempo de \textit{onboarding}.
+
+A Figura~\ref{fig:confluence-page} ilustra um exemplo de página técnica criada no \textit{Confluence}, contendo a descrição de um microsserviço, seus diagramas de arquitetura e instruções de execução. Esse tipo de registro visual facilitava a comunicação entre equipes e assegurava que o conhecimento técnico permanecesse acessível e atualizado.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figuras/confluence.jpg}
+\caption{Exemplo de página de documentação técnica no \textit{Confluence} (dados anonimizados)}
+\label{fig:confluence-page}
+\fonte{Imagem adaptada pelo autor com base em documentação interna}
+\end{figure}
+
+Adicionalmente, o time utilizava o \textit{Confluence} para documentar decisões técnicas, com base no padrão \textit{Architecture Decision Records} (ADR), registrando justificativas para adoção de tecnologias, padrões arquiteturais e mudanças estruturais. Isso permitia que todas as escolhas importantes estivessem contextualizadas, auditáveis e disponíveis para consulta futura.
+
+Também foram incluídas páginas de boas práticas, checklists de revisão de código, padrões de nomenclatura, guias de escrita de testes e exemplos de implementação de padrões recorrentes (como \textit{Adapter}, \textit{DTO}, e \textit{Controller/Service/Repository}). Esse repositório vivo de conhecimento promovia a padronização entre os times, a melhoria contínua e a disseminação de uma cultura de engenharia baseada em excelência técnica e documentação acessível.
+
+O uso efetivo do \textit{Confluence} como ferramenta de apoio técnico não apenas reforçou a qualidade da comunicação entre times, mas também garantiu que as soluções implementadas fossem sustentáveis, compreensíveis e passíveis de evolução com baixo risco.
+

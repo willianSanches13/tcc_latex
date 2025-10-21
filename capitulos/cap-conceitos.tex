@@ -1,0 +1,53 @@
+%%%% CAPÍTULO 2 - REVISÃO DA LITERATURA (OU REVISÃO BIBLIOGRÁFICA, ESTADO DA ARTE, ESTADO DO CONHECIMENTO)
+%%
+%% O autor deve registrar seu conhecimento sobre a literatura básica do assunto, discutindo e comentando a informação já publicada.
+%% A revisão deve ser apresentada, preferencialmente, em ordem cronológica e por blocos de assunto, procurando mostrar a evolução do tema.
+%% Título e rótulo de capítulo (rótulos não devem conter caracteres especiais, acentuados ou cedilha)
+\chapter{Ferramentas e Metodologia}
+
+Durante o período de atuação profissional na Avenue Code, a rotina de desenvolvimento foi conduzida com base em metodologias ágeis, estruturadas sob os princípios do framework \textit{Scrum}. O trabalho era organizado em ciclos de desenvolvimento denominados \textit{sprints}, com duração de duas semanas, e contava com cerimônias como \textit{planning}, \textit{daily meetings}, \textit{reviews} e \textit{retrospectives}. Essa abordagem permitia uma entrega incremental e iterativa de valor ao cliente, ao mesmo tempo em que promovia a melhoria contínua dos processos internos e fomentava a comunicação entre os membros da equipe. A priorização das atividades era realizada pelo \textit{Product Owner} com apoio técnico do time, e todo o fluxo de trabalho era monitorado por meio de quadros no \textit{Jira}, com documentação centralizada no \textit{Confluence}.
+
+O ambiente de desenvolvimento prezava pela colaboração entre os membros da equipe, com forte presença de práticas como revisão de código (\textit{code review}), programação em par (\textit{pair programming}), integração contínua e testes automatizados. As demandas eram refinadas tecnicamente antes do início de cada \textit{sprint}, com definição clara de critérios de aceitação, contratos de integração entre serviços via \textit{OpenAPI} (\textit{Swagger}) e estratégias de testes automatizados. Uma preocupação constante era manter os serviços coesos, desacoplados e alinhados às boas práticas de arquitetura de microsserviços, garantindo escalabilidade e facilidade de manutenção.
+
+A \textit{stack} principal de desenvolvimento foi baseada na linguagem Java, em sua versão 21. Essa escolha refletiu a necessidade de utilizar recursos modernos da linguagem, como melhorias de desempenho, novos recursos de linguagem funcional e maior suporte a operações assíncronas e paralelas. O Java é amplamente adotado no mercado corporativo pela sua estabilidade e suporte a aplicações de missão crítica, além de ter excelente integração com frameworks como o \textit{Spring Boot}, utilizado no projeto.
+
+O framework \textit{Spring Boot} foi empregado como base para todos os microsserviços da arquitetura. Essa escolha se justifica pela sua capacidade de reduzir o tempo de configuração e iniciar rapidamente projetos com configurações padronizadas e com baixo acoplamento. Um dos módulos centrais utilizados foi o \textit{Spring Web}, responsável pela construção de APIs \gls{rest} que oferecem suporte completo ao protocolo \gls{http}. Elas permitem a manipulação de requisições e respostas, controle de exceções centralizado e integração com bibliotecas de serialização, como Jackson, para JSON.
+A Figura~\ref{fig:arquitetura_springboot} ilustra a arquitetura em camadas típica de aplicações desenvolvidas com o \textit{Spring Boot}, evidenciando o fluxo entre as camadas de \textit{Controller}, \textit{Service}, \textit{Repository} e \textit{Datasource}, bem como a comunicação com o \textit{Front-end}.
+
+\begin{citacao}
+"Microsserviços promovem a separação de responsabilidades, permitindo que cada serviço evolua, escale e seja implantado de forma independente."\:  \cite[p.11]{newman2015building}
+\end{citacao}
+
+\begin{figure}[H]
+    \caption{Arquitetura em camadas com Spring Boot} 
+    \label{fig:arquitetura_springboot}
+    \centering
+    \includegraphics[scale=0.3]{figuras/spring_layers.png}
+    \fonte{devopsschool.com}
+\end{figure}
+
+Outro módulo amplamente utilizado foi o \textit{Spring Data JPA}, que facilitou a implementação da camada de persistência. Com ele, foi possível abstrair boa parte da lógica de acesso a dados com o uso de interfaces repositório e consultas baseadas em convenção de nomenclatura \textit{query methods}, além do suporte a consultas personalizadas em \gls{jpql} ou \gls{sql} nativo quando necessário. A combinação com o \textit{Hibernate} como implementação da especificação \gls{jpa} permitiu manter o código limpo, desacoplado e alinhado a boas práticas de mapeamento \gls{orm}.
+
+No contexto da segurança das aplicações, utilizou-se o \textit{Spring Security}, fundamental para proteger os \textit{endpoints} das APIs expostas. A configuração foi feita para trabalhar com autenticação baseada em tokens \gls{jwt}, permitindo validação sem necessidade de manter sessão no servidor, o que se alinha perfeitamente ao paradigma de microsserviços. Além disso, regras de autorização baseadas em perfis e escopos foram configuradas diretamente nos \textit{endpoints}, garantindo granularidade no controle de acesso às funcionalidades das aplicações.
+
+Para comunicação entre os microsserviços, foi adotado o \textit{OpenFeign}, um cliente \gls{http} declarativo que permite escrever interfaces Java que se comunicam com outros serviços via \gls{rest} de forma simplificada. O \textit{OpenFeign} foi essencial para padronizar chamadas entre microsserviços, reduzir código repetitivo e garantir resiliência com suporte nativo a \textit{fallback handlers}, \textit{timeouts} e \textit{logs}. Como o projeto utilizava comunicação mista (síncrona via \gls{rest} e assíncrona via mensagens), o \textit{Feign} complementava bem os casos onde a resposta imediata era necessária.
+
+O banco de dados utilizado em todos os microsserviços foi o MySQL, um sistema gerenciador de banco de dados relacional amplamente adotado no mercado por sua robustez, confiabilidade e compatibilidade com aplicações Java. A modelagem de dados seguiu padrões normalizados, com índices cuidadosamente definidos para garantir o desempenho das consultas. Foram utilizadas técnicas de versionamento de banco (com ferramentas como \textit{Flyway}), permitindo o controle de versões e a aplicação segura de scripts \gls{ddl} em diferentes ambientes.
+
+Os microsserviços desenvolvidos foram empacotados em contêineres \textit{Docker}, garantindo portabilidade e isolamento entre ambientes. A orquestração e execução dos contêineres era realizada com o \gls{ecs}, um serviço de gerenciamento altamente escalável, com suporte a diferentes estratégias de \textit{deployment}, monitoramento via \textit{CloudWatch} e integração com balanceadores de carga. O \gls{ecs} permitiu escalar horizontalmente os microsserviços de forma automática, com base em regras de uso de CPU e memória. A Figura~\ref{fig:ecs-arquitetura} apresenta uma visão geral da infraestrutura adotada, evidenciando a distribuição de serviços em múltiplas \textit{Availability Zones}, balanceamento de carga, sub-redes públicas e privadas, uso do \textit{Amazon RDS} como camada de persistência e comunicação via \textit{Route 53}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[scale=0.52]{figuras/img1.pdf}
+\caption{Arquitetura de microsserviços com \gls{ecs} e serviços gerenciados da \gls{aws}}
+\label{fig:ecs-arquitetura}
+\fonte{Adaptado de documentação oficial da AWS \cite{awsecs2025}}
+\end{figure}
+
+A comunicação assíncrona entre microsserviços foi viabilizada por meio do \gls{sqs}. Esse serviço de filas gerenciadas permitiu desacoplar a comunicação entre produtores e consumidores de mensagens, garantindo maior resiliência, tolerância a falhas e capacidade de processamento em paralelo. O uso de mensagens assíncronas foi fundamental em fluxos que exigiam robustez, como notificações, atualizações em lote e sincronizações com sistemas externos.
+
+O versionamento do código-fonte foi realizado com \textit{Git}, utilizando o \textit{GitLab} como plataforma para repositórios remotos, integração contínua e automação de \gls{ci-cd}. Os \textit{pipelines} configurados no \gls{ci-cd} eram responsáveis por rodar testes automatizados, gerar imagens \textit{Docker} e realizar o \textit{deploy} dos serviços para ambientes de homologação e produção. Essa abordagem permitia uma entrega contínua, segura e auditável, reduzindo erros manuais e acelerando o ciclo de desenvolvimento.
+
+Além disso, o time fez uso de ferramentas como o \textit{Postman} para testar as APIs, validar contratos \gls{rest}, simular chamadas externas e gerar coleções de testes reutilizáveis. Também foram utilizadas práticas de monitoramento e \textit{logging} centralizado, integrando os registros com ferramentas de observabilidade para facilitar a detecção de falhas e análise de métricas em tempo real.
+
+O conjunto dessas ferramentas e metodologias forneceu um ambiente de desenvolvimento altamente profissional, com foco em qualidade, escalabilidade e segurança. A experiência prática no uso dessas tecnologias em um projeto real de larga escala proporcionou um aprendizado valioso e aplicável em diversos contextos da engenharia de software moderna.
